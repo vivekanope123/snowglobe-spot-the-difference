@@ -1,6 +1,6 @@
-// SHAKE THE GLOBE: shake the snow globe and while the snow falls, one
-// thing in the village moves — spot what landed wrong before the snow
-// settles. 24 scenes, 6 globes.
+// SHAKE THE GLOBE: tilt it and everything slides downhill except the
+// one thing the culprit glued down — then name them from their
+// footprints. 24 scenes, 6 globes, 6 suspects.
 //
 // Entrypoint for the make.fun hand-in. The playable game is the static
 // site under game/ (no build step, no network). Running this file

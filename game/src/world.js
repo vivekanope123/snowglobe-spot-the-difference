@@ -52,7 +52,18 @@ const ACHIEVEMENTS = [
   { id: 'daily', label: 'Today\u2019s Globe', hint: 'Finish the daily globe' },
   { id: 'speedy', label: 'Before It Settles', hint: 'Spot a change in under two seconds' },
   { id: 'perfect', label: 'Not a Flake Wrong', hint: 'Clear a scene with no wrong clicks' },
+  { id: 'tilt', label: 'Glued Down', hint: 'Tilt the globe and catch what refused to slide' },
 ];
+
+// How far each kind of furniture slides downhill when you TILT the
+// globe mid-hunt. Sleds and barrels roll; cottages barely budge. The
+// one thing the culprit touched does not slide at all — they glued it
+// down where they left it, so it cannot roll back and give them away.
+// That is the tell: tilt, and everything moves except the guilty thing.
+const SLIDE_WEIGHT = {
+  sled: 0.17, barrel: 0.15, cat: 0.13, snowman: 0.1, stall: 0.08,
+  wreath: 0.08, pine: 0.06, signpost: 0.05, lamp: 0.04, cottage: 0.03,
+};
 
 // Deterministic little random source so a scene always builds the same
 // village for the same seed (the daily globe depends on this).

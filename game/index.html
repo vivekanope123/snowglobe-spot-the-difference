@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>SHAKE THE GLOBE — spot what landed wrong</title>
+<title>SHAKE THE GLOBE — tilt it: everything slides but the glued thing</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='42' r='36' fill='%232b4470' stroke='%23cfe4ff' stroke-width='5'/%3E%3Ctext x='50' y='58' font-size='42' text-anchor='middle' fill='%23ffffff'%3E%E2%9D%84%3C/text%3E%3Crect x='24' y='78' width='52' height='12' fill='%237a4f2c'/%3E%3C/svg%3E">
 <style>
   * { box-sizing: border-box; }
@@ -59,7 +59,7 @@
 </head>
 <body>
   <h1>&#10052; SHAKE THE GLOBE &#10052;</h1>
-  <p class="tagline">1 SHAKE <span class="step">the globe</span> &middot; 2 SPOT <span class="step">what landed wrong</span> &middot;
+  <p class="tagline">1 SHAKE <span class="step">the globe</span> &middot; 2 TILT <span class="step">all slides but the glued thing</span> &middot;
      3 NAME <span class="step">who did it, from their footprints</span></p>
   <div id="hud">
     <span id="sceneName"></span>
@@ -73,6 +73,7 @@
   <div id="accuseBox"></div>
   <div id="controls">
     <button id="shakeBtn">&#10052; SHAKE THE GLOBE</button>
+    <button id="tiltBtn">&#11178; TILT the globe</button>
     <button id="nothingBtn">Nothing moved</button>
     <button id="hintBtn">&#128269; Magnifier hint</button>
     <button id="ghostBtn">Ghost echo</button>
@@ -86,9 +87,13 @@
   <div id="mapBox" style="display:none"></div>
   <p class="howto">How to play: study the left globe, then press SHAKE (or drag the right globe side to side, or hit Space).
      Snow whites out the village and one thing lands wrong &mdash; moved, recoloured, tilted, swapped, relit or vanished.
-     Click it in either globe before the snow settles. Some shakes move nothing: call &ldquo;Nothing moved&rdquo; (N).
-     From the very first shake, footprints in the snow name the culprit &mdash; accuse the villager whose boot colour matches.
-     Blizzard bosses settle fast and can move two things at once. Keys: Space shake, N nothing, H hint, G ghost echo, Esc shelf.</p>
+     Click it in either globe before the snow settles. Stuck? <b>TILT the globe</b> (T): the whole village slides
+     downhill through the snow &mdash; sleds, barrels, cats, all of it &mdash; except the one thing the culprit glued
+     down where they left it. It stands in its amber glue puddle while everything else piles up. Tilting shakes the
+     snow down faster, once per shake. Some shakes move nothing: tilt and everything slides, nothing stays glued &mdash;
+     call &ldquo;Nothing moved&rdquo; (N). From the very first shake, footprints in the snow name the culprit &mdash;
+     accuse the villager whose boot colour matches. Blizzard bosses settle fast and can glue two things at once.
+     Keys: Space shake, T tilt, N nothing, H hint, G ghost echo, Esc shelf.</p>
   <div id="toast"></div>
   <script src="src/world.js"></script>
   <script src="src/game.js"></script>

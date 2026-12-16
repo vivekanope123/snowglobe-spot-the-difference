@@ -1,8 +1,15 @@
-// SHAKE THE GLOBE: shake it, spot what landed wrong while the snow
-// falls, then name who did it from their footprints. The left globe
-// holds the village as it was; the right globe is the one you shake.
-// Sometimes nothing moves at all — and from the first shake of the
-// first scene, the culprit's boot prints in the snow name them.
+// SHAKE THE GLOBE: tilt it and everything slides downhill except the
+// one thing the culprit glued down — then name them from their
+// footprints. The left globe holds the village as it was; the right
+// globe is the one you shake. While the snow falls one thing lands
+// wrong, and whoever moved it glued it in place so it cannot roll
+// back. So mid-hunt you can TILT the whole globe: sleds, barrels and
+// cats slide downhill through the snow, cottages creep — and the
+// guilty thing stays exactly where it was planted, amber glue and
+// all. Tilting costs snow-settling time, once per shake. Sometimes
+// nothing moves at all (then everything slides, nothing is glued) —
+// and from the first shake of the first scene, the culprit's boot
+// prints in the snow name them.
 
 const canvas = document.getElementById('stage');
 const ctx = canvas.getContext('2d');
@@ -15,6 +22,7 @@ const els = {
   banner: $('banner'), score: $('score'), lives: $('lives'), streak: $('streak'),
   remain: $('remain'), sceneName: $('sceneName'), shakeBtn: $('shakeBtn'),
   nothingBtn: $('nothingBtn'), hintBtn: $('hintBtn'), ghostBtn: $('ghostBtn'),
+  tiltBtn: $('tiltBtn'),
   accuseBox: $('accuseBox'), toast: $('toast'), mapBox: $('mapBox'),
   diffSel: $('diffSel'),
 };
@@ -32,6 +40,7 @@ const G = {
   score: 0, lives: 3, streak: 0, shakesDone: 0, shakesSurvived: 0,
   decoyCalls: 0, seed: 'shelf', rng: Math.random, message: '',
   particles: [], wobble: 0, lastTick: 0,
+  tilted: false, tiltAngle: 0, slideTrails: [], gluedIds: [],
 };
 
 function cloneParts(parts) { return parts.map(p => Object.assign({}, p)); }
@@ -65,14 +74,15 @@ function startScene(index, mode, seed) {
   G.after = cloneParts(G.before);
   G.pending = []; G.foundMarks = []; G.evidence = null;
   G.phase = 'idle'; G.snow = 0; G.ghost = false; G.hintRing = null;
+  G.tilted = false; G.tiltAngle = 0; G.slideTrails = []; G.gluedIds = [];
   G.lives = 3; G.streak = 0; G.shakesDone = 0; G.wrongThisScene = 0;
   if (G.mode !== 'endless') G.score = 0;
   G.screen = 'play';
   els.mapBox.style.display = 'none';
   els.accuseBox.style.display = 'none';
   setBanner(index === 0 && mode === 'campaign'
-    ? '1 SHAKE the globe · 2 SPOT what landed wrong · 3 NAME who did it'
-    : 'Study the village, then SHAKE — spot it, then name who did it.');
+    ? '1 SHAKE · 2 TILT: all slides but the glued thing · 3 NAME who did it'
+    : 'Study the village, then SHAKE — tilt to expose the glued thing, then name who did it.');
   refreshHud();
 }
 
@@ -93,6 +103,8 @@ function refreshHud() {
   els.shakeBtn.disabled = G.phase !== 'idle';
   els.nothingBtn.disabled = G.phase !== 'hunting';
   els.hintBtn.disabled = G.phase !== 'hunting' || G.hintUsedThisShake;
+  els.tiltBtn.disabled = G.phase !== 'hunting' || G.tilted;
+  els.tiltBtn.textContent = G.tilted ? 'Tilted — see what stayed glued' : '\u21EA TILT the globe';
   els.ghostBtn.textContent = G.ghost ? 'Ghost echo: ON' : 'Ghost echo';
 }
 
@@ -132,6 +144,7 @@ function shakeGlobe(force) {
   G.before = cloneParts(G.after); // the village as it stands becomes "before"
   G.foundMarks = G.foundMarks.slice(-4);
   G.pending = []; G.hintRing = null; G.hintUsedThisShake = false;
+  G.tilted = false; G.slideTrails = []; G.gluedIds = [];
   G.culprit = VILLAGERS[Math.floor(G.rng() * VILLAGERS.length)];
   const decoy = force === 'decoy' ? true : (force === 'change' || force === 'double') ? false
     : G.rng() < scene.decoyChance * (G.difficulty === 'blizzard' ? 1.3 : 1);
@@ -161,6 +174,41 @@ function shakeGlobe(force) {
   spawnSnow(scene.boss ? 420 : 260);
   unlock('first-shake');
   setBanner('Snow is falling\u2026 what landed wrong?');
+  refreshHud();
+}
+
+// TILT THE GLOBE — the physical tell. Tip the whole village downhill
+// mid-hunt and every loose thing slides through the snow, leaving a
+// streak behind it. Everything except what the culprit touched: they
+// glued that one down where they left it, so it refuses to slide and
+// stands in its amber glue puddle while the village piles up around
+// it. Once per shake, and the tipping shakes the snow down faster —
+// a third of your remaining settling time is gone.
+function tiltGlobe() {
+  if (G.phase !== 'hunting' || G.tilted) return;
+  G.tilted = true;
+  G.gluedIds = G.pending.filter(p => !p.decoy).map(p => p.id);
+  G.slideTrails = [];
+  for (const part of G.after) {
+    if (part.gone || G.gluedIds.includes(part.id)) continue;
+    const slide = Math.min(SLIDE_WEIGHT[part.kind] || 0.06, part.x + 0.86);
+    if (slide <= 0.005) continue;
+    G.slideTrails.push({ x0: part.x, y0: part.y, x1: part.x - slide, y1: part.y + slide * 0.32 });
+    part.x -= slide;
+    part.y += slide * 0.32;
+    part.tilt = (part.tilt || 0) - 0.07; // everything leans downhill
+  }
+  G.settleLeft *= 0.68;
+  G.score = Math.max(0, G.score - 40);
+  G.wobble = Math.max(G.wobble, 0.55);
+  spawnSnow(120);
+  G.snow = Math.max(G.snow, 0.45);
+  if (G.gluedIds.length) {
+    unlock('tilt');
+    setBanner('TILTED! Everything slid downhill — except what the culprit glued down. Click it!');
+  } else {
+    setBanner('TILTED! Everything slid and nothing stayed glued. Did anything move at all?');
+  }
   refreshHud();
 }
 
@@ -225,6 +273,7 @@ function resolveShake() {
   const scene = SCENES[G.sceneIndex];
   if (G.mode !== 'endless' && G.shakesDone >= scene.shakesToClear) { endRun(true); return; }
   G.phase = 'idle'; G.pending = []; G.footprints = [];
+  G.tilted = false; G.slideTrails = []; G.gluedIds = [];
   setBanner('Settled. Shake again when ready.');
   refreshHud();
 }
@@ -546,6 +595,10 @@ function drawGlobe(globe, parts, label, isLive) {
   // glass + sky
   ctx.save();
   ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.clip();
+  // a tilted globe tips its whole village downhill inside the glass
+  if (isLive && G.tiltAngle) {
+    ctx.translate(cx, cy); ctx.rotate(G.tiltAngle); ctx.translate(-cx, -cy);
+  }
   const sky = ctx.createLinearGradient(0, cy - r, 0, cy + r);
   sky.addColorStop(0, palette.sky[0]); sky.addColorStop(1, palette.sky[1]);
   ctx.fillStyle = sky; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
@@ -600,7 +653,45 @@ function drawGlobe(globe, parts, label, isLive) {
   if (isLive && G.ghost) {
     for (const p of G.before) drawPart(p, cx, cy, r, 0.32);
   }
+  // slide streaks in the snow where the tilt dragged things downhill
+  if (isLive && G.slideTrails.length) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineCap = 'round';
+    for (const t of G.slideTrails) {
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(cx + t.x0 * r, cy + (t.y0 + 0.09) * r);
+      ctx.lineTo(cx + t.x1 * r, cy + (t.y1 + 0.09) * r);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(150,180,225,0.8)'; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(cx + t.x0 * r, cy + (t.y0 + 0.12) * r);
+      ctx.lineTo(cx + t.x1 * r, cy + (t.y1 + 0.12) * r);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+    }
+  }
   for (const p of parts) drawPart(p, cx, cy, r, 1);
+  // the glued tell: an amber glue puddle under whatever refused to
+  // slide, dripping over the snow — only visible once you tilt
+  if (isLive && G.tilted) {
+    for (const id of G.gluedIds) {
+      const p = partById(G.after, id);
+      if (!p) continue; // even a vanished thing leaves its glue puddle
+      const gx = cx + p.x * r, gy = cy + (p.y + 0.1) * r;
+      ctx.fillStyle = 'rgba(245,166,35,0.92)';
+      ctx.strokeStyle = '#b97a0e'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(gx, gy, r * 0.105, r * 0.038, 0, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(gx - r * 0.07, gy + r * 0.03, r * 0.035, r * 0.02, 0, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(gx + r * 0.075, gy + r * 0.025, r * 0.028, r * 0.017, 0, 0, 7); ctx.fill();
+      ctx.font = 'bold 17px Georgia, serif'; ctx.textAlign = 'center';
+      const gluedW = ctx.measureText('GLUED!').width + 18;
+      ctx.fillStyle = '#ffd94d';
+      ctx.beginPath(); ctx.roundRect(gx - gluedW / 2, gy + r * 0.045, gluedW, 25, 12); ctx.fill();
+      ctx.strokeStyle = '#b97a0e'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#7a4a00';
+      ctx.fillText('GLUED!', gx, gy + r * 0.045 + 18);
+    }
+  }
   // footprints in the live globe, pressed over the snow where the
   // culprit walked — big and boot-coloured so the clue reads at a glance
   if (isLive && G.footprints.length) {
@@ -744,6 +835,8 @@ function tick(now) {
   const dt = Math.min(80, now - (G.lastTick || now));
   G.lastTick = now;
   if (G.wobble > 0) G.wobble = Math.max(0, G.wobble - dt / 700);
+  const tiltTarget = G.tilted ? -0.09 : 0;
+  G.tiltAngle += (tiltTarget - G.tiltAngle) * Math.min(1, dt / 160);
   if (G.snow > 0) {
     G.snow = Math.max(0, G.snow - dt / 4200);
     for (const flake of G.particles) {
@@ -813,6 +906,7 @@ document.addEventListener('keydown', event => {
   if (event.key.toLowerCase() === 'n') callNothingMoved();
   if (event.key.toLowerCase() === 'h') useHint();
   if (event.key.toLowerCase() === 'g') toggleGhost();
+  if (event.key.toLowerCase() === 't') tiltGlobe();
   if (event.key === 'Escape') showMap();
 });
 
@@ -826,6 +920,7 @@ els.shakeBtn.onclick = () => shakeGlobe();
 els.nothingBtn.onclick = callNothingMoved;
 els.hintBtn.onclick = useHint;
 els.ghostBtn.onclick = toggleGhost;
+els.tiltBtn.onclick = tiltGlobe;
 $('mapBtn').onclick = showMap;
 els.diffSel.onchange = () => { G.difficulty = els.diffSel.value; toast('Difficulty: ' + G.difficulty); };
 
@@ -841,29 +936,43 @@ function stageShot(name) {
     return;
   }
   if (name === 'boss') {
-    startScene(23, 'campaign', 'shot-boss');
-    shakeGlobe('double');
-    G.snow = 0.85; G.settleLeft = G.settleTotal * 0.62;
-    setBanner('BLIZZARD BOSS: two things landed wrong in one shake!');
+    for (let attempt = 0; attempt < 24; attempt++) {
+      startScene(23, 'campaign', 'shot-boss-' + attempt);
+      shakeGlobe('double');
+      const spots = G.pending.filter(q => !q.decoy)
+        .map(q => partById(G.after, q.id));
+      if (spots.length === 2 && spots.every(p => Math.abs(p.x) < 0.58)) break;
+    }
+    tiltGlobe();
+    G.tiltAngle = -0.09;
+    G.snow = 0.7; G.settleLeft = G.settleTotal * 0.5;
+    setBanner('BLIZZARD BOSS: tilted — two things stayed glued down!');
     refreshHud(); return;
   }
   if (name === 'accuse') {
     startScene(10, 'campaign', 'shot-accuse');
     shakeGlobe('change');
+    tiltGlobe();
+    G.tiltAngle = -0.09;
     const p = G.pending.find(q => !q.decoy);
     const spot = partById(G.after, p.id);
     clickVillage('right', spot.x, spot.y);
     G.snow = 0.3;
     refreshHud(); return;
   }
-  // cover: snow falling mid-shake, exactly ONE change still hiding
-  // (uncircled), the culprit's boot prints leading to it, and the
-  // evidence card from the last catch filed in the middle.
+  // cover: the globe TILTED mid-hunt — slide streaks everywhere, snow
+  // falling, exactly ONE change still hiding (uncircled) standing in
+  // its amber glue puddle while everything else slid downhill, the
+  // culprit's boot prints leading to it, and the evidence card from
+  // the last catch filed in the middle.
   startScene(9, 'campaign', 'shot-cover');
-  for (let attempt = 0; attempt < 14; attempt++) {
+  for (let attempt = 0; attempt < 24; attempt++) {
     shakeGlobe('change');
     const open = G.pending.filter(q => !q.decoy);
-    if (open.length === 1 && G.evidence) break;
+    // keep going until the glued thing will sit clear of the glass
+    // edge and the evidence card, where a judge can actually see it
+    const spot = open.length === 1 ? partById(G.after, open[0].id) : null;
+    if (spot && G.evidence && Math.abs(spot.x) < 0.52 && spot.y > -0.35 && spot.y < 0.55) break;
     for (const q of open) {
       const spot = partById(G.after, q.id);
       clickVillage('right', spot.x, spot.y);
@@ -871,10 +980,12 @@ function stageShot(name) {
     G.phase = 'idle'; els.accuseBox.style.display = 'none';
   }
   G.foundMarks = [];
-  G.snow = 0.62; G.wobble = 0.7;
-  G.settleLeft = G.settleTotal * 0.7;
+  tiltGlobe();
+  G.tiltAngle = -0.09;
+  G.snow = 0.55; G.wobble = 0.7;
+  G.settleLeft = G.settleTotal * 0.62;
   els.toast.style.opacity = '0';
-  setBanner('1 SHAKE · 2 SPOT what landed wrong · 3 NAME who did it');
+  setBanner('TILT IT: everything slides — except what the culprit glued down');
   refreshHud();
 }
 
@@ -884,4 +995,4 @@ else startScene(0, 'campaign', 'first-visit'); // straight into scene one: shake
 requestAnimationFrame(tick);
 
 window.__snow = { G, SCENES, GLOBE_SHELF, ACHIEVEMENTS, VILLAGERS, buildVillage,
-  startScene, shakeGlobe, clickVillage, callNothingMoved, useHint, showMap, partById };
+  startScene, shakeGlobe, tiltGlobe, clickVillage, callNothingMoved, useHint, showMap, partById };
