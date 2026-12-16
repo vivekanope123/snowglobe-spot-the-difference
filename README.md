@@ -1,4 +1,4 @@
-# SHAKE THE GLOBE: shake the snow globe and while the snow falls, one thing in the village moves — spot what landed wrong before the snow settles. 24 scenes, 6 globes.
+# SHAKE THE GLOBE: shake it, spot what landed wrong while the snow falls, then name who did it from their footprints. 24 scenes, 6 globes, 6 suspects.
 
 [![make.fun competition](https://make.fun/badge/best-spot-the-difference-game-20261216-0400.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400)
 [![rank](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/vivekanope123/snowglobe-spot-the-difference/rank.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400)
@@ -16,10 +16,12 @@ evidence card — BEFORE → AFTER — in the middle of the shelf.
 
 Some shakes are decoys: the snow falls and *nothing* moves. Call
 "Nothing moved" and take the points; call it wrong and the village
-keeps its secret. From the third globe on there is a second verb: the
-culprit left **footprints in the snow**, in their own boot colour.
-Catch the change, then name who did it — Marta the baker, Old Fenwick,
-Pippa the postie, the clockmaker, sled-racer Jo or Auntie Nocturne.
+keeps its secret. From the very first shake of the first scene there
+is a second verb: the culprit left **footprints in the snow**, in
+their own boot colour. Catch the change, then name who did it —
+Marta the baker, Old Fenwick, Pippa the postie, the clockmaker,
+sled-racer Jo or Auntie Nocturne. You start in scene one, not on a
+menu: shake first, shelf later.
 
 ## What's inside
 

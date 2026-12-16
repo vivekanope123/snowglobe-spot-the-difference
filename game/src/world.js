@@ -72,8 +72,10 @@ function seededRandom(seedText) {
 }
 
 // The 24 scenes: globe index, position on the shelf, how crowded the
-// village is, how many shakes it takes to clear, and whether the
-// accuse-the-culprit verb is in play yet.
+// village is, and how many shakes it takes to clear. The accuse-the-
+// culprit verb is in play from the very first shake of scene one:
+// shake, spot what landed wrong, then name who did it from the boot
+// prints they left in the snow.
 const SCENES = SCENE_TITLES.map((title, i) => {
   const globe = Math.floor(i / 4);
   const slot = i % 4;
@@ -85,7 +87,7 @@ const SCENES = SCENE_TITLES.map((title, i) => {
     boss,
     objects: 26 + globe * 3 + slot * 4 + (boss ? 6 : 0),
     shakesToClear: boss ? 6 : 5,
-    accuse: i >= 8,
+    accuse: true,
     settleMs: boss ? 5200 - globe * 250 : 9000 - globe * 500 - slot * 400,
     decoyChance: boss ? 0.3 : 0.18 + globe * 0.02,
   };

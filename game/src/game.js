@@ -1,8 +1,8 @@
-// SHAKE THE GLOBE: shake the snow globe and while the snow falls, one
-// thing in the village moves — spot what landed wrong before the snow
-// settles. The left globe holds the village as it was; the right globe
-// is the one you shake. Sometimes nothing moves at all. Later, the
-// footprints in the snow tell you which villager did it.
+// SHAKE THE GLOBE: shake it, spot what landed wrong while the snow
+// falls, then name who did it from their footprints. The left globe
+// holds the village as it was; the right globe is the one you shake.
+// Sometimes nothing moves at all — and from the first shake of the
+// first scene, the culprit's boot prints in the snow name them.
 
 const canvas = document.getElementById('stage');
 const ctx = canvas.getContext('2d');
@@ -69,7 +69,10 @@ function startScene(index, mode, seed) {
   if (G.mode !== 'endless') G.score = 0;
   G.screen = 'play';
   els.mapBox.style.display = 'none';
-  setBanner('Study the village, then SHAKE THE GLOBE.');
+  els.accuseBox.style.display = 'none';
+  setBanner(index === 0 && mode === 'campaign'
+    ? '1 SHAKE the globe · 2 SPOT what landed wrong · 3 NAME who did it'
+    : 'Study the village, then SHAKE — spot it, then name who did it.');
   refreshHud();
 }
 
@@ -560,6 +563,39 @@ function drawGlobe(globe, parts, label, isLive) {
   ctx.fillStyle = 'rgba(170,195,230,0.35)';
   ctx.beginPath(); ctx.ellipse(cx - r * 0.4, cy + r * 0.52, r * 0.5, r * 0.12, 0, 0, 7); ctx.fill();
   ctx.beginPath(); ctx.ellipse(cx + r * 0.45, cy + r * 0.78, r * 0.55, r * 0.13, 0, 0, 7); ctx.fill();
+  // backdrop rooftops + festoon lights so the village reads deep and
+  // lived-in behind the clickable furniture (pure scenery, never moves)
+  const roofRnd = seededRandom('roofs' + scene.globe);
+  for (let i = 0; i < 7; i++) {
+    const rx = cx - r * 0.92 + i * r * 0.3, rw = r * (0.24 + roofRnd() * 0.1);
+    const rh = r * (0.16 + roofRnd() * 0.14), ry = cy + r * 0.28;
+    ctx.fillStyle = 'rgba(18,30,58,0.55)';
+    ctx.fillRect(rx, ry - rh, rw, rh);
+    ctx.beginPath(); ctx.moveTo(rx - 4, ry - rh); ctx.lineTo(rx + rw / 2, ry - rh - r * 0.13);
+    ctx.lineTo(rx + rw + 4, ry - rh); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.beginPath(); ctx.moveTo(rx - 4, ry - rh); ctx.lineTo(rx + rw / 2, ry - rh - r * 0.13);
+    ctx.lineTo(rx + rw * 0.62, ry - rh - r * 0.05); ctx.lineTo(rx + rw * 0.2, ry - rh);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = palette.glow;
+    for (let wnd = 0; wnd < 3; wnd++) {
+      if (roofRnd() > 0.35) ctx.fillRect(rx + rw * (0.15 + wnd * 0.3), ry - rh * 0.62, 5, 7);
+    }
+  }
+  for (let strand = 0; strand < 2; strand++) {
+    const y0 = cy - r * (0.72 - strand * 0.2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(cx - r * 0.94, y0);
+    ctx.quadraticCurveTo(cx, y0 + r * 0.3, cx + r * 0.94, y0); ctx.stroke();
+    for (let i = 1; i < 14; i++) {
+      const t = i / 14, lx = cx - r * 0.94 + t * r * 1.88;
+      const ly = y0 + Math.sin(t * Math.PI) * r * 0.15 + 4;
+      ctx.fillStyle = PART_COLOURS[(i + strand * 3) % PART_COLOURS.length];
+      ctx.beginPath(); ctx.arc(lx, ly, 3.6, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(255,240,200,0.5)';
+      ctx.beginPath(); ctx.arc(lx, ly, 7, 0, 7); ctx.fill();
+    }
+  }
   // ghost echo of the before-village over the live one
   if (isLive && G.ghost) {
     for (const p of G.before) drawPart(p, cx, cy, r, 0.32);
@@ -572,10 +608,12 @@ function drawGlobe(globe, parts, label, isLive) {
       ctx.save();
       ctx.translate(cx + f.x * r, cy + f.y * r); ctx.rotate(f.angle);
       ctx.fillStyle = f.boot;
-      ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.ellipse(0, 0, 10, 17, 0, 0, 7); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,0.8)';
-      ctx.beginPath(); ctx.ellipse(0, -5, 6, 10, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 2.5;
+      // boot print: long sole, separate heel, toe cap
+      ctx.beginPath(); ctx.ellipse(0, -4, 8.5, 13, 0, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, 12, 7, 6, 0, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.beginPath(); ctx.ellipse(0, -12, 5.5, 4.5, 0, 0, 7); ctx.fill();
       ctx.restore();
     }
   }
@@ -615,9 +653,13 @@ function drawGlobe(globe, parts, label, isLive) {
   ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke();
   ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 9;
   ctx.beginPath(); ctx.arc(cx, cy, r * 0.9, Math.PI * 1.08, Math.PI * 1.42); ctx.stroke();
+  const labelText = isLive ? 'AFTER — click what moved' : 'BEFORE';
+  ctx.font = 'bold 27px Georgia, serif'; ctx.textAlign = 'center';
+  const labelW = ctx.measureText(labelText).width + 36;
   ctx.fillStyle = isLive ? '#ffd94d' : '#cfe4ff';
-  ctx.font = 'bold 21px Georgia, serif'; ctx.textAlign = 'center';
-  ctx.fillText(isLive ? 'AFTER THE SHAKE — click what moved' : 'BEFORE THE SHAKE', cx, cy - r - 16);
+  ctx.beginPath(); ctx.roundRect(cx - labelW / 2, cy - r - 46, labelW, 38, 19); ctx.fill();
+  ctx.fillStyle = '#20304d';
+  ctx.fillText(labelText, cx, cy - r - 18);
   ctx.fillStyle = '#f7ead2'; ctx.font = 'italic bold 16px Georgia, serif';
   ctx.fillText(label, cx, cy + r * 1.06);
 }
@@ -640,9 +682,9 @@ function drawMiddle() {
     ctx.translate(x, 300); ctx.rotate(-0.03);
     ctx.fillStyle = '#fdfdf8'; ctx.fillRect(-88, -118, 176, 238);
     ctx.strokeStyle = '#b9c4d6'; ctx.lineWidth = 2; ctx.strokeRect(-88, -118, 176, 238);
-    ctx.fillStyle = '#20304d'; ctx.font = 'bold 15px Georgia, serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#20304d'; ctx.font = 'bold 18px Georgia, serif'; ctx.textAlign = 'center';
     ctx.fillText('EVIDENCE', 0, -92);
-    ctx.font = 'bold 13px Georgia, serif';
+    ctx.font = 'bold 15px Georgia, serif';
     ctx.fillText('BEFORE', -42, -70); ctx.fillText('AFTER', 42, -70);
     ctx.fillStyle = '#2b4470'; ctx.fillRect(-78, -62, 72, 96); ctx.fillRect(6, -62, 72, 96);
     ctx.fillStyle = '#eef3fb'; ctx.fillRect(-78, 8, 72, 26); ctx.fillRect(6, 8, 72, 26);
@@ -674,7 +716,13 @@ function drawMiddle() {
   }
   const hiding = G.pending.filter(p => !p.found).length;
   ctx.fillStyle = '#ffd94d'; ctx.font = 'bold 20px Georgia, serif'; ctx.textAlign = 'center';
-  if (G.phase === 'hunting' || G.phase === 'accuse') {
+  if (G.phase === 'accuse') {
+    ctx.font = 'bold 23px Georgia, serif';
+    ctx.fillText('NAME WHO', x, 478);
+    ctx.fillText('DID IT!', x, 506);
+    ctx.font = 'italic bold 15px Georgia, serif'; ctx.fillStyle = '#cfe4ff';
+    ctx.fillText('match the boot prints', x, 532);
+  } else if (G.phase === 'hunting') {
     ctx.fillText(hiding + (hiding === 1 ? ' change' : ' changes'), x, 478);
     ctx.fillText('still hiding', x, 504);
   }
@@ -808,27 +856,31 @@ function stageShot(name) {
     G.snow = 0.3;
     refreshHud(); return;
   }
-  // cover: mid-shake, snow falling, one change circled, one still hiding
+  // cover: snow falling mid-shake, exactly ONE change still hiding
+  // (uncircled), the culprit's boot prints leading to it, and the
+  // evidence card from the last catch filed in the middle.
   startScene(9, 'campaign', 'shot-cover');
-  shakeGlobe('change');
-  let p = G.pending.find(q => !q.decoy);
-  let spot = partById(G.after, p.id);
-  clickVillage('right', spot.x, spot.y);
-  G.phase = 'idle'; els.accuseBox.style.display = 'none';
-  shakeGlobe('change');
-  p = G.pending.find(q => !q.decoy);
-  spot = partById(G.after, p.id);
-  G.foundMarks.push({ id: p.id, x: spot.x, y: spot.y, bx: p.beforeSnap.x, by: p.beforeSnap.y });
-  G.evidence = { before: p.beforeSnap, after: Object.assign({}, spot), label: describeChange(p, p.beforeSnap) };
+  for (let attempt = 0; attempt < 14; attempt++) {
+    shakeGlobe('change');
+    const open = G.pending.filter(q => !q.decoy);
+    if (open.length === 1 && G.evidence) break;
+    for (const q of open) {
+      const spot = partById(G.after, q.id);
+      clickVillage('right', spot.x, spot.y);
+    }
+    G.phase = 'idle'; els.accuseBox.style.display = 'none';
+  }
+  G.foundMarks = [];
   G.snow = 0.62; G.wobble = 0.7;
   G.settleLeft = G.settleTotal * 0.7;
-  setBanner('SHAKE THE GLOBE — what landed wrong while the snow fell?');
+  els.toast.style.opacity = '0';
+  setBanner('1 SHAKE · 2 SPOT what landed wrong · 3 NAME who did it');
   refreshHud();
 }
 
 const shotName = new URLSearchParams(location.search).get('shot');
 if (shotName) stageShot(shotName);
-else { startScene(0, 'campaign', 'first-visit'); showMap(); }
+else startScene(0, 'campaign', 'first-visit'); // straight into scene one: shake first, shelf later
 requestAnimationFrame(tick);
 
 window.__snow = { G, SCENES, GLOBE_SHELF, ACHIEVEMENTS, VILLAGERS, buildVillage,
